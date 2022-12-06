@@ -21,18 +21,16 @@ This algorithm is a set of pre-turn calculations as well as combat and movement 
 
 For (1), this will be a LOS-only distance map so the computational cost is not high, essentially only 25% more distance mapping than we normally do unconditionally for the up to three upstairs. For (2), doing this outside of the cascade makes the most sense as exclusions can never consume turns, and we already have all information we'd need as to whether we'd need to retreat.
 
-# Plans
+We may want to record whether we found an unreachable monster. This way we can elect to flee out of los of monsters via the "coward" tactical step that's currently triggered only if we have any reason to rest and monsters aren't too close. Here we might not have a reason to rest, but we have a reason to wait out of los of unreachable monsters until the reachable ones come to fight us. This way we won't be subject to ranged attacks or summons from unreachable monsters.
 
-1. Try ranged attacking with thrown items or evocables, recording that we're in a ranged attack phase. If the pre-turn calculations have us exclude the unreachable monsters due to our player state, this plan is de-activated.
+# Range attack plan
 
-2. The temporary flight plan has us quaff a potion of flight and move towards an unreachable monster. If we reach the monster, the normal plan cascade takes over, in terms of any attack or retreat. If we're unable, and if we have to retreat, we'll not try this plan "next time". The ranged attack plan has priority, so this plan would only be used if that plan fails due to not having a ranged attack.
-4. The exclusion plan would exclude the monster's position.
+Try ranged attacking with thrown items or evocables, recording that we're in a ranged attack phase. If the pre-turn calculations have us exclude the unreachable monsters due to our player state, this plan is de-activated.
 
-## Turn calculations
-We may want this loop through monsters to be by proximity and record whether we found an unreachable monster. This way we can elect to flee out of los of monsters via the "coward" tactical step that's currently triggered only if we have any reason to rest and monsters aren't too close. Here we might not have a reason to rest, but we have a reason to wait out of los of unreachable monsters until the reachable ones come to fight us. This way we won't be subject to ranged attacks or summons from unreachable monsters.
-
-## Ranged attack plan
 For this plan, we'd like to use wands such as acid, iceblast, mindburst, the hex wands, and evocables, but this requires coordinating movement to get within range. And for iceblast it requires knowledge of the explosion targeter. Even if we can do these, we'd have to have a way to compare and prioritize wand type, evoker type, and throwing type to choose the best ranged attack.
 
-## Temporary flight plan
-For temporary flight movement, if we're able to reach a monster, the attack resolution would be normal from that point. We will need a new corresponding plan for temporary flight movement when stuck. This way we can reach the terrain we'll need to progress.
+# Temporary flight plan
+
+The temporary flight plan has us quaff a potion of flight and move towards an unreachable monster. The ranged attack plan has priority, so this plan would only be used if that plan fails due to not having a ranged attack. If we reach the monster, the normal plan cascade takes over, in terms of any attack or retreat. If pre-turn calculations have us exclude the unreachable monster before we reach it, this plan is de-activated.
+
+In addition to this plan, we'll need a corresponding plan for temporary flight movement when stuck. This way we can reach the terrain we'll need to progress.
