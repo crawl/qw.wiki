@@ -19,7 +19,17 @@ This algorithm is a set of pre-turn calculations as well as combat and movement 
    * If none are reachable, the two unreachable monsters plans for ranged attack or temporary flight movement become active.
 2. If we have cause to retreat due to HP or status etc. after engaging unreachable monsters with ranged attacks or having attempted flight movement yet not yet reached the monsters, the combat is aborted. The unreachable monsters in LOS are excluded, and we move out of the exclusion.
 
-For (1), this will be a LOS-only distance map so the computational cost is not high, essentially only 25% more distance mapping than we normally do unconditionally for the up to three upstairs. For (2), doing this outside of the cascade makes the most sense as exclusions can never consume turns, and we already have all information we'd need as to whether we'd need to retreat.
+## Finding a reachable monster
+
+This will be a LOS-only distance map so the computational cost is not high, essentially as little as 25% more distance mapping than we normally do unconditionally for the up to three upstairs. This traversal check will use the relatively new `:can_traverse()` monster method, mapping to our position, since we're concerned primarily whether the monster can reach us, not whether we can take a shortest path to the monster. Furthermore we only need a boolean value about being reachable. This means that as turns progress and our distance mapped monster moves, as long as it's in LOS we can re-use our distance map simply by checking the map at its new position. We can use a monster's full name to sufficiently identify it, since all monsters with that name should have the same traversal capabilities.
+
+If we change our position, things get slightly complicated in terms of using the distance map since we may no longer be able to reach our old position. Hence we may need to do a double map, making the usual distance map of ourselves to reach the monster and using the usual traversal cache, but only after we've first distance mapped the monster.
+
+If a monster by that name can no longer found (e.g. it dies), we'll to start the reachable monster search over again, starting with a distance mapping of the closest monster.
+
+## Exclusions
+
+Making exclusions outside of the cascade makes the most sense as exclusions can never consume turns, and we already have all information we'd need as to whether we'd need to retreat.
 
 We may want to record whether we found an unreachable monster. This way we can elect to flee out of los of monsters via the "coward" tactical step that's currently triggered only if we have any reason to rest and monsters aren't too close. Here we might not have a reason to rest, but we have a reason to wait out of los of unreachable monsters until the reachable ones come to fight us. This way we won't be subject to ranged attacks or summons from unreachable monsters.
 
