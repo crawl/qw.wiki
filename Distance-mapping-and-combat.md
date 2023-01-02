@@ -14,11 +14,25 @@ The most complicated piece of functionality I want to implement using this tech 
 
 Some terminology for sake of describing this algorithm:
 
-* **attacking enemy**: A monster that can move to reach the player for melee according to `will_tab()` *and* where qw can close any final one-square gap between the monster should the monster have reach and qw doesn't. Hence this considers the monster's traversal capabilities and its melee range, as well as qw's melee range and it's traversal for moving one step closer to the monster.
-* **enemy target** A monster that qw can itself move sufficiently close to in order to melee. This only considers qw's traversal capabilities and qw's melee range.
+* **ranged enemy**: A monster with a ranged attack.
+* **incoming melee enemy**: A monster that is not currently in qw's melee range but can move to reach the player for melee according to `will_tab()`. This currently considers deep water and lava to be unpassable for all monsters and doesn't consider whether monsters have reach. Found via `will_tab()`
+* **enemy target** A monster that qw can itself move sufficiently close to in order to melee. This only considers qw's traversal capabilities and qw's melee range. Found via `will_tab()`
+* **disconnected enemy** A monster that is neither an incoming melee enemy nor an enemy target. These are monsters we can't reach for melee.
+
+Note that a monster can meet any combination of these traits. Currently qw has the following aspects:
+
+1. If an incoming melee enemy exists and a ranged enemy exists, qw will retreat out of its LOS and wait for up to 10 turns for the incoming melee enemy.
+2. If an incoming melee enemy exists and no enemy is ranged. qw will execute one of its wait plans, which are to throw a projectile, spit poison (for Naga), or simply perform a single-turn wait. These are executed until the incoming melee enemy is in qw's melee range.
+3. If no incoming melee enemy exists and qw finds an enemy target, it will move towards that target
 
 The new plans and plan changes
 
+1. Have `will_tab()` for monsters consider the monster's unique traversal capabilities as well as its melee range. If the monster has reach and qw doesn't, even if `will_tab()` is true, only a monster an incoming melee enemy if qw can close the final one-square gap itself to melee the monster. 
 1. The plan_wait_throw now uses a copy of the attack plan's `get_target()` modified to consider conditions only relevant to throwing attacks. This will improve its target selection by prioritizing.
 2. We can use `spells.path` to test whether throwables and eventually wand spells can actually hit a given target. For now we'll use Magic Dart (LOS-range and non penetrating) for boomerangs and large rocks and Quicksilver Breath (LOS-range and penetrating) for javelins.
-3. 
+3. Add a `plan_throw_disconnected_enemy()` to attempt throwing at disconnected enemies. Once this plan is activated, set a `phase_attack_disconnected_enemy` variable that gets unset when no such monsters exist. If we don't have sufficient health, this plan is skipped.
+4. Add a `plan_quaff_flight()` that quaffs flight if distance mapping with flight shows we could reach a monster and when distance mapping without flight shows that we can't reach any.
+5. Add a `plan_move_to_disconnected_enemy()` for when all visible monsters are disconnected enemies. If any monster can be reached according to distance mapping, move towards it.
+6. Add a `plan_exclude_and_flee_disconnected_enemies()` that excludes all monsters in LOS if `phase_attack_disconnected_enemy` is true yet we are in emergency conditions. As its actions, it will move qw closer to the nearest stairs. This will be in the emergency cascade.
+
+6. Add a `plan_exclude_and_flee()` for when we meet some set of emergency conditions
