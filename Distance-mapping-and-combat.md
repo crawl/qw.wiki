@@ -12,7 +12,7 @@ Monsters that are unreachable in a `LOS_NO_TRANS` sense but are globally reachab
 
 The most complicated case to resolve is movement and combat with monsters that are reachable in a `LOS_NO_TRANS` sense but aren't reachable according to `will_tab()`. This is challenging because these monsters must be fought using ranged attacks, moved to if distance mapping provides a path, which may additionally require temporary flight, or they must be excluded entirely. This requires several new plan implementations. Additionally, it's a challenge to perform distance mapping at the right time so that we have the minimum required information as to whether such plans are necessary yet we're not performing too many distance maps with every turn.
 
-# Terminology and current qw behaviour
+## Terminology and current qw behaviour
 
 Some terminology we define for sake of describing qw's current and forthcoming attack process:
 
