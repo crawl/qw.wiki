@@ -1,23 +1,25 @@
 # Background 
 
-A _distance map_ gives qw an integer value distance in terms of the number of steps required to reach a chosen fixed location on the map. This lets us walk towards that location, taking the shortest number of steps to do so.
+qw's current movement reasoning is mostly based on its `will_tab()` function, which is a a way of finding a path between two positions given a traversal test function. This approach is not too computationally intensive, but can't give paths over long distances because it can't handle circuitous paths that may need to veer relatively far from the the shortest path vector. Even for shorter distances within LOS, it can't detect paths that wind around larger blocks of impassable terrain.
 
-There is a [floodfill](https://github.com/crawl/qw/tree/floodfill) branch that contains generalizations of the approach used by qw to find upstairs. The branch uses this functionality to implement movement towards stairs, branch entrances, altars, or monster locations when locally `LOS_NO_TRANS` unreachable but globally reachable monsters prevent travel and autoexplore. It also implements the basics of movement towards progression items like runes and the orb of zot, where we might prioritize movement towards these items over engaging distance monsters in combat. 
+A _distance map_ is a calculation giving the distance for some set of squares that's the number  number of steps required to reach a chosen fixed location on the map. This lets us walk towards that location, taking the shortest number of steps to do so. The set of squares mapped are typically one of the entire map or an area one to two times the size of LOS. qw already implements these calculations, but uses them exclusively for finding the path to upstairs.
 
-This map can work in tandem with qw's existing `will_tab()` function, which is a less computationally intensive way of finding a path between two positions given a traversal test function. Since this approach can't handle more circuitous paths that may need to veer relatively far from the the shortest path vector, we can follow up `will_tab()` with distance mapping when necessary.
+The [floodfill](https://github.com/crawl/qw/tree/floodfill) extends qw's distance mapping to implement movement towards both types of stairs, branch entrances, altars, or reachable monster locations. This resolves a number of issues where qw gets stuck when reachable monsters prevent travel and autoexplore but `will_tab()` is unable to find a path to the monster. It also implements the basics of movement towards progression items like runes and the orb of zot, where we might prioritize movement towards these items over engaging distance monsters in combat. 
 
-# Combat with unreachable monsters
+## Combat with unreachable monsters
  
-The most complicated piece of functionality I want to implement using this tech is resolving combat with monsters that are reachable in a `LOS_NO_TRANS` sense but aren't reachable via terrain we can traverse because of deep water, lava, or iron grates or statues. This is challenging because these monsters must be fought using ranged attacks or temporary-flight-based movement, or they must be excluded entirely, all of which some specific plan implementations. Additionally, it's a challenge to perform distance mapping at the right time so that we have the minimum required information as to whether such plans are necessary yet we're not performing too many distance maps with every turn.
+Monsters that are unreachable in a `LOS_NO_TRANS` sense but are globally reachable via another path on the map will block autoexplore, causing qw to be stuck, but this situation is relatively easy to resolve with the *floodfill* branch. qw can either move toward its next stair or branch goal or simply toward the monster's position. At some point it will leave LOS of the monster, allowing travel or autoexplore to resume.
 
-# Outline of the algorithm
+The most complicated case to resolve is movement and combat with monsters that are reachable in a `LOS_NO_TRANS` sense but aren't reachable according to `will_tab()`. This is challenging because these monsters must be fought using ranged attacks, moved to if distance mapping provides a path, which may additionally require temporary flight, or they must be excluded entirely. This requires several new plan implementations. Additionally, it's a challenge to perform distance mapping at the right time so that we have the minimum required information as to whether such plans are necessary yet we're not performing too many distance maps with every turn.
 
-Some terminology for sake of describing this algorithm:
+# Terminology and current qw behaviour
 
-* **ranged enemy**: A monster with a ranged attack.
-* **incoming melee enemy**: A monster that is not currently in qw's melee range but can move to reach the player for melee according to `will_tab()`. This currently considers deep water and lava to be unpassable for all monsters and doesn't consider whether monsters have reach. Found via `will_tab()`
-* **enemy target** A monster that qw can itself move sufficiently close to in order to melee. This only considers qw's traversal capabilities and qw's melee range. Found via `will_tab()`
-* **disconnected enemy** A monster that is neither an incoming melee enemy nor an enemy target. These are monsters we can't reach for melee.
+Some terminology we define for sake of describing qw's current and forthcoming attack process:
+
+* **ranged enemy**: A monster with a known ranged attack according to the clua `:has_known_ranged_attack()` moninfo method.
+* **incoming melee enemy**: A monster that is not currently in qw's melee range but that can move to melee range relative to qw's current position. Determined via qw's `will_tab()` function combined with the square function `mons_tabbable_square()`. The latter incorrectly considers deep water and lava to be impassable for all monsters and doesn't consider whether monsters have reach.
+* **enemy target** A monster whose current position qw can move sufficiently close to in order to melee the monster. This only considers qw's traversal capabilities and qw's melee range. Determined via `will_tab()`
+* **disconnected enemy** A monster that is neither an incoming melee enemy nor an enemy target. These are monsters that `will_tab()` has determined we can't reach for melee.
 
 Note that a monster can meet any combination of these traits. Currently qw has the following aspects:
 
@@ -25,14 +27,18 @@ Note that a monster can meet any combination of these traits. Currently qw has t
 2. If an incoming melee enemy exists and no enemy is ranged. qw will execute one of its wait plans, which are to throw a projectile, spit poison (for Naga), or simply perform a single-turn wait. These are executed until the incoming melee enemy is in qw's melee range.
 3. If no incoming melee enemy exists and qw finds an enemy target, it will move towards that target
 
-The new plans and plan changes
+# Forthcoming combat changes
 
-1. Have `will_tab()` for monsters consider the monster's unique traversal capabilities as well as its melee range. If the monster has reach and qw doesn't, even if `will_tab()` is true, only a monster an incoming melee enemy if qw can close the final one-square gap itself to melee the monster. 
-1. The plan_wait_throw now uses a copy of the attack plan's `get_target()` modified to consider conditions only relevant to throwing attacks. This will improve its target selection by prioritizing.
-2. We can use `spells.path` to test whether throwables and eventually wand spells can actually hit a given target. For now we'll use Magic Dart (LOS-range and non penetrating) for boomerangs and large rocks and Quicksilver Breath (LOS-range and penetrating) for javelins.
-3. Add a `plan_throw_disconnected_enemy()` to attempt throwing at disconnected enemies. Once this plan is activated, set a `phase_attack_disconnected_enemy` variable that gets unset when no such monsters exist. If we don't have sufficient health, this plan is skipped.
-4. Add a `plan_quaff_flight()` that quaffs flight if distance mapping with flight shows we could reach a monster and when distance mapping without flight shows that we can't reach any.
-5. Add a `plan_move_to_disconnected_enemy()` for when all visible monsters are disconnected enemies. If any monster can be reached according to distance mapping, move towards it.
-6. Add a `plan_exclude_and_flee_disconnected_enemies()` that excludes all monsters in LOS if `phase_attack_disconnected_enemy` is true yet we are in emergency conditions. As its actions, it will move qw closer to the nearest stairs. This will be in the emergency cascade.
+* Have `will_tab()` consider the monster's unique traversal capabilities as well as its melee range for purposes of determining incoming melee enemies. If the monster has reach and qw doesn't, even if `will_tab()` is true, a monster will only be considered an incoming melee enemy if qw can close the final one-square gap itself to melee the monster. 
+* The `plan_wait_throw()` function will use a copy of the attack plan's `get_target()`, modified to consider conditions only relevant to throwing attacks. This will improve its target selection by prioritizing.
+* We can use `spells.path` to test whether throwables and eventually wand spells can actually hit a given target. For now we'll use Magic Dart (LOS-range and non penetrating) for boomerangs and large rocks and Quicksilver Breath (LOS-range and penetrating) for javelins.
+* Make attacking be its own cascade, since we're adding a number of new attack-related plans.
 
-6. Add a `plan_exclude_and_flee()` for when we meet some set of emergency conditions
+## New plan functions
+
+The first three plans will go in the new attack plan cascade, but the last will go in the emergency plan cascade:
+
+* **`plan_throw_disconnected_enemy()`**: attempt throwing at disconnected enemies. Once this plan is activated, set a `phase_attack_disconnected_enemy` variable that gets unset when no such monsters exist. If we don't have sufficient health, this plan is skipped.
+* **`plan_quaff_flight()`**: quaff flight if distance mapping with flight shows we could reach a monster and when distance mapping without flight shows that we can't reach any. This plan sets `phase_attack_disconnected_enemy`.
+* **`plan_move_to_disconnected_enemy()`**: If any disconnected enemy can be reached according to distance mapping, move towards it. This plan sets `phase_attack_disconnected_enemy`.
+* **`plan_exclude_enemies_and_flee`**: If `phase_attack_disconnected_enemy` is set and we are in emergency conditions (according to HP or certain player debuffs), exclude all monsters in LOS. Setting exclusions doesn't take in-game turns, so the plan's action will be to take a first step towards the nearest upstairs.
