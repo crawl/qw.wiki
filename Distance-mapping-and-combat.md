@@ -1,10 +1,13 @@
+# Note
+Most of the ideas and proposed functionality described in this page were merged into the [qw-0.2](https://github.com/crawl/qw/tree/qw-0.2) branch. Much of the specifics propose below changed dramatically in the actual release (see the changelog for details). Hence this page doesn't accurately represent how qw performs its distance mapping and related plans, but I'm keeping it for historical purposes.
+
 # Background 
 
 qw's current movement reasoning is mostly based on its `will_tab()` function, which is a a way of finding a path between two positions given a traversal test function. This approach is not too computationally intensive, but can't give paths over long distances because it can't handle circuitous paths that may need to veer relatively far from the the shortest path vector. Even for shorter distances within LOS, it can't detect paths that wind around larger blocks of impassable terrain.
 
 A _distance map_ is a calculation giving the distance for some set of squares that's the number  number of steps required to reach a chosen fixed location on the map. This lets us walk towards that location, taking the shortest number of steps to do so. The set of squares mapped are typically one of the entire map or an area one to two times the size of LOS. qw already implements these calculations, but uses them exclusively for finding the path to upstairs.
 
-The [floodfill](https://github.com/crawl/qw/tree/floodfill) extends qw's distance mapping to implement movement towards both types of stairs, branch entrances, altars, or reachable monster locations. This resolves a number of issues where qw gets stuck when reachable monsters prevent travel and autoexplore but `will_tab()` is unable to find a path to the monster. It also implements the basics of movement towards progression items like runes and the orb of zot, where we might prioritize movement towards these items over engaging distance monsters in combat. 
+This proposal extends qw's distance mapping to implement movement towards both types of stairs, branch entrances, altars, or reachable monster locations. This resolves a number of issues where qw gets stuck when reachable monsters prevent travel and autoexplore but `will_tab()` is unable to find a path to the monster. It also implements the basics of movement towards progression items like runes and the orb of zot, where we might prioritize movement towards these items over engaging distance monsters in combat. 
 
 ## Combat with unreachable monsters
  
@@ -18,14 +21,14 @@ Some terminology we define for sake of describing qw's current and forthcoming a
 
 * **ranged enemy**: A monster with a known ranged attack according to the clua `:has_known_ranged_attack()` moninfo method.
 * **incoming melee enemy**: A monster that is not currently in qw's melee range but that can move to melee range relative to qw's current position. Determined via qw's `will_tab()` function combined with the square function `mons_tabbable_square()`. The latter incorrectly considers deep water and lava to be impassable for all monsters and doesn't consider whether monsters have reach.
-* **enemy target** A monster whose current position qw can move sufficiently close to in order to melee the monster. This only considers qw's traversal capabilities and qw's melee range. Determined via `will_tab()`
+* **enemy target** A monster whose current position qw can move sufficiently close to in order to melee the monster. This only considers qw's traversal capabilities and qw's melee range. Determined via `will_tab()`.
 * **disconnected enemy** A monster that is neither an incoming melee enemy nor an enemy target. These are monsters that `will_tab()` has determined we can't reach for melee.
 
 Note that a monster can meet any combination of these traits. Currently qw has the following aspects:
 
 1. If an incoming melee enemy exists and a ranged enemy exists, qw will retreat out of its LOS and wait for up to 10 turns for the incoming melee enemy.
 2. If an incoming melee enemy exists and no enemy is ranged. qw will execute one of its wait plans, which are to throw a projectile, spit poison (for Naga), or simply perform a single-turn wait. These are executed until the incoming melee enemy is in qw's melee range.
-3. If no incoming melee enemy exists and qw finds an enemy target, it will move towards that target
+3. If no incoming melee enemy exists and qw finds an enemy target, it will move towards that target.
 
 # Forthcoming combat changes
 
