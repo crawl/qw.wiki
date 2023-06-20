@@ -1,3 +1,5 @@
+# Overview
+These are small and medium sized projects that fix bugs or add smaller features to qw.
 # Branches
 ## Abyss
 ### Moving to the sensed abyssal rune
@@ -19,9 +21,13 @@ by an exploration teleport trap.
 ## Exclusions and travel finalization
 If we haven't found a branch in a level range and all levels in that range are
 explored, visit the levels that have exclusions in order. Clear the exclusions
-upon arrival for each of these levels. Probably indicate that the exclusions of
-a level should be cleared directly in the `c_persist` exclusion state data.
+upon arrival for each of these levels so we can autoexplore any missing areas.
+This way making exclusions won't prevent us from finding required branch
+entrances.
 
+Probably indicate that the exclusions of a level should be cleared directly in
+the `c_persist` exclusion state data. Then have `update_exclusions()` check
+this and remove any exclusions for the level marked for removal.
 # Gods
 ## Cheibriados
 Try some Cheibrodos runs and possibly implement plans for Step from Time and
