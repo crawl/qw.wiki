@@ -1,15 +1,18 @@
 # Overview
-These are small and medium sized projects that fix bugs or add smaller features to qw.
+These are small and medium sized projects that fix bugs or add smaller features
+to qw.
 # Branches
 ## Abyss
 ### Moving to the sensed abyssal rune
-Might want to make sense items properly show via `items.get_items_at()` with some kind of appropriate item representation.
+Might want to make sense items properly show via `items.get_items_at()` with
+some kind of appropriate item representation.
 
 ### Moving to abyss objectives with hostile monsters in view
 Review how we're doing this. Maybe do so as long as hp is 2/3 full?
 
 ## Tomb
-Use distance mapping to move to hatches instead of map mode. Traps make map mode travel unreliable.
+Use distance mapping to move to hatches instead of map mode. Traps make map
+mode travel unreliable.
 ### Waypoints
 Eventually we'd like to not recreate the waypoint every time we enter a Tomb
 level and record state for which hatch is which. This is complicated by the
@@ -18,6 +21,20 @@ is which. We may get teleported off our usual arrival position for these areas
 by an exploration teleport trap.
 
 # Exploration and Travel
+## Resolve discrepancies between traversal data and the map memory
+Due to the way autotravel works, we may have incorrect traversal data if qw
+wasn't interrupted as it moved through an area. This happens often for highly
+enclosed areas near corners where there's a chance nothing of interest has
+generated. Hence `plan_move_towards_unexplored()` often has qw move pointlessly
+to explore areas that are actually fully explored.
+
+To fix this, during `plan_move_towards_unexplored()`, for unseen square that's
+seen as adjacent adjacent to an explored square, check that the map memory
+agrees that the square is unseen. If not, do something like
+`update_map_cells()` but with a starting set that's just the cells with a
+discrepancy. Then select the closest of the remaining cells that are confirmed
+as unseen and adjacent to an explored cell.
+
 ## Exclusions and travel finalization
 If we haven't found a branch in a level range and all levels in that range are
 explored, visit the levels that have exclusions in order. Clear the exclusions
