@@ -16,12 +16,6 @@ by an exploration teleport trap.
 
 # Exploration and Travel
 
-## Bug: Portals expiring in LOS
-If this happens, qw currently becomes stuck as it can't see that the portal
-should be expired. The map update code should see that the portal feature is no
-longer at its known location and trigger an update to portal data that will
-then propagate to goal selection.
-
 ## Bug: Mysterious stair cycling:
 See https://crawl.dcss.io/crawl/morgue/qw/morgue-qw-20230714-044458.txt
 
@@ -96,13 +90,6 @@ The code to do this for distance map may be broken, or the `get_move_towards()`
 code may be broken, or both.
 
 # Combat
-
-## Bug: Shooting invisible targets through plants
-Currently qw will try to shoot an invisible target through a plant, which
-causes it to halt, since the UI won't allow the shot. For visible targets, the
-ranged target selector will consider the shot as blocked and won't attempt it.
-qw should have an additional target criteria of `hit-firewood` that has
-precedence below `hit` and `distance`
 
 ## Teleport immediately when entering Vaults:5 in some cases.
 If we don't have a vampiric axe, it may be best to teleport immediately. This
