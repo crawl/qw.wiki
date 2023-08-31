@@ -2,9 +2,9 @@ The [retreating branch](https://github.com/crawl/qw/tree/retreating) has an impl
 
 ### When to Retreat
 
-The current approach is to score all viable enemies in LOS, using a score of 0/1/2/3 for trivial/easy/dangerous/extremely dangerous monsters. If the total score of all enemies is at least 5, we want to retreat. To be viable, an enemy must have a path to a position where it can melee the player. This is calculated base on the current terrain and the monsters traversability requirements for each monster. 
+The current approach is to score all viable enemies in LOS, using a score of 0/1/2/3 for trivial/easy/dangerous/extremely dangerous monsters. If the total score of all enemies is at least 5, we want to retreat. 
 
-The monster must also not be on a list of specially designated "never consider for retreat" monsters that currently only includes a few monsters whose only pose a threat via full-LOS ranged attacks, like centaurs, yaktaurs, merfolk javelineers, DE master archers, etc.
+To be viable, an enemy must have a path to a position where it can melee the player. This is calculated base on the current terrain and the monsters traversability requirements for each monster. The monster must also not be on a list of specially designated "never consider for retreat" monsters that currently only includes a few monsters whose only pose a threat via full-LOS ranged attacks, like centaurs, yaktaurs, merfolk javelineers, DE master archers, etc. Non-viable monsters simply do not contribute to the retreat score, and any other viable monsters in LOS 
 
 ### Where to Retreat
 
@@ -14,4 +14,4 @@ Each square is scored by (1) the number of "blocking" monsters on the path we wo
 
 If, at any point in our search, our best position (a) has no blocking monsters and (b) has one or zero monsters able to melee attack us at that position and (c) is no further away than the last location we searched, we stop the search and use that best result. Otherwise we keep searching the full radius. 
 
-Finally, we also assess our current position with the same algorithm and use that as the initial best result. It will always have 0 blocking monsters and 0 distance
+Finally, we also assess our current position with the same algorithm and use that as the initial best result. If our current position has the best overall score, we don't retreat. Since our current position will always have 0 blocking monsters and 0 distance, other positions will only 
