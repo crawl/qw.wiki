@@ -12,9 +12,9 @@ We search in a radius of LOS if we have monsters adjacent to our position, or if
 
 Each potential retreat position is scored by:
 
-1. The number of "blocking" monsters on the path we would take to that square.
+1. The number of "blocking" monsters on the path we would take to that position.
 2. The number of monsters that would be able to melee attack us at that position.
-3. The distance to that square. 
+3. The distance to that position. 
 
 Squares that would have more than 4 monsters melee attacking us are discarded as unviable. Squares are scored to minimize properties (1) through (3) in order of precedence, so property (2) breaks ties for (1) and (3) breaks ties for (2). 
 
