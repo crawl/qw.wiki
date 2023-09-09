@@ -2,7 +2,7 @@ The [retreating branch](https://github.com/crawl/qw/tree/retreating) has an impl
 
 ### When to Retreat
 
-The current approach is to score all viable enemies in LOS from 0 to 3 points, using a score of 0/1/2/3 for trivial/easy/dangerous/extremely dangerous monsters as determined by threat level. If the total score of all enemies is at least 5, we want to retreat. 
+The current approach is to score all viable enemies in LOS from 0 to 3 points, using a score of 0/1/2/3 for trivial/easy/dangerous/extremely dangerous monsters as determined by threat level. If the total score of all enemies is at least 5, and if we see that more than 1 monster could eventually melee us at our current position, we want to retreat.
 
 To be viable, an enemy must have a path to a position near the player's current position where it can melee. This is calculated base on the current terrain and the monsters traversability requirements for each monster. The monster must also not be on a list of specially designated "never consider for retreat" monsters that currently only includes a few monsters whose only pose a threat via full-LOS ranged attacks, like centaurs, yaktaurs, merfolk javelineers, DE master archers, etc. Unviable monsters do not contribute to the retreat score but don't prevent other viable monsters in LOS from triggering a retreat. 
 
